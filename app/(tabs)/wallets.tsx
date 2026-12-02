@@ -12,13 +12,15 @@ import {
 } from 'react-native';
 import { WalletSkeleton } from '@/components/WalletSkeleton';
 import { useAuth } from '@/context/AuthContext';
+import { formatRelativeTime } from '@/lib/format';
 import { isValidStellarPublicKey, truncateAddress } from '@/lib/strkey';
 import { colors, radii } from '@/lib/theme';
-import type { Wallet } from '@/types/api';
+import type { Wallet, WalletIngestionStatus } from '@/types/api';
 
 export default function WalletsTabScreen() {
   const { api } = useAuth();
   const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [ingestionByWallet, setIngestionByWallet] = useState<Record<string, WalletIngestionStatus>>({});
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [publicKey, setPublicKey] = useState('');
@@ -34,6 +36,22 @@ export default function WalletsTabScreen() {
     try {
       const list = await api.listWallets();
       setWallets(list);
+
+      const statusEntries = await Promise.all(
+        list.map(async (w) => {
+          try {
+            const st = await api.getWalletIngestionStatus(w.id);
+            return [w.id, st] as const;
+          } catch {
+            return null;
+          }
+        }),
+      );
+      const nextMap: Record<string, WalletIngestionStatus> = {};
+      for (const entry of statusEntries) {
+        if (entry) nextMap[entry[0]] = entry[1];
+      }
+      setIngestionByWallet(nextMap);
     } catch {
       // ignore transient error
     } finally {
@@ -188,7 +206,34 @@ export default function WalletsTabScreen() {
                   </Pressable>
                 </View>
               ) : (
-                <Text style={styles.walletLabel}>{item.label || 'Watched Wallet'}</Text>
+                <View style={styles.walletTitleRow}>
+                  <Text style={styles.walletLabel}>{item.label || 'Watched Wallet'}</Text>
+                  {ingestionByWallet[item.id] ? (
+                    <View
+                      style={[
+                        styles.statusPill,
+                        ingestionByWallet[item.id].status === 'synced'
+                          ? styles.statusSynced
+                          : styles.statusPending,
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.statusPillText,
+                          ingestionByWallet[item.id].status === 'synced'
+                            ? styles.statusSyncedText
+                            : styles.statusPendingText,
+                        ]}
+                      >
+                        {ingestionByWallet[item.id].status === 'synced'
+                          ? ingestionByWallet[item.id].lastSyncedAt
+                            ? `Synced · ${formatRelativeTime(ingestionByWallet[item.id].lastSyncedAt!)}`
+                            : 'Synced'
+                          : 'Syncing'}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               )}
               <Text selectable style={styles.walletKey}>
                 {truncateAddress(item.publicKey, 8, 6)}
@@ -260,7 +305,18 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: 14,
   },
-  walletLabel: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
+  walletTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  walletLabel: { color: colors.textPrimary, fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  statusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+  },
+  statusSynced: { backgroundColor: colors.emeraldBg },
+  statusPending: { backgroundColor: 'rgba(6,182,212,0.14)' },
+  statusPillText: { fontSize: 10, fontWeight: '700' },
+  statusSyncedText: { color: colors.emerald },
+  statusPendingText: { color: colors.cyan },
   walletKey: { color: colors.cyan, fontSize: 12 },
   actionsRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
   actionBtn: {
