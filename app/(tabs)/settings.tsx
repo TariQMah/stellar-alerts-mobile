@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Linking,
   Pressable,
@@ -9,9 +9,17 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import * as SecureStore from 'expo-secure-store';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
+import {
+  isSupportedCurrency,
+  SUPPORTED_CURRENCIES,
+  type DisplayCurrency,
+} from '@/lib/currency';
 import { colors, radii } from '@/lib/theme';
+
+const CURRENCY_STORE_KEY = 'stellar_alerts_display_currency';
 
 export default function SettingsTabScreen() {
   const { api, user, personalWorkspace, signOut, refreshProfile } = useAuth();
@@ -19,9 +27,33 @@ export default function SettingsTabScreen() {
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [emailEnabled, setEmailEnabled] = useState(user?.notifyPrefs?.emailEnabled ?? true);
+  const [currency, setCurrency] = useState<DisplayCurrency>('XLM');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [telegramLink, setTelegramLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const stored = await SecureStore.getItemAsync(CURRENCY_STORE_KEY);
+        if (stored && isSupportedCurrency(stored)) {
+          setCurrency(stored);
+        }
+      } catch {
+        // fallback to XLM
+      }
+    })();
+  }, []);
+
+  const handleSelectCurrency = async (next: DisplayCurrency) => {
+    setCurrency(next);
+    try {
+      await SecureStore.setItemAsync(CURRENCY_STORE_KEY, next);
+      setStatusMessage(`Display currency set to ${next}.`);
+    } catch {
+      // ignore storage errors on unsupported platforms
+    }
+  };
 
   const handleSaveProfile = async () => {
     setBusy(true);
@@ -106,6 +138,34 @@ export default function SettingsTabScreen() {
         ) : null}
       </View>
 
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Display Currency</Text>
+        <Text style={styles.meta}>
+          Choose how summary totals are formatted across your Personal workspace.
+        </Text>
+        <View style={styles.currencyRow}>
+          {SUPPORTED_CURRENCIES.map((code) => {
+            const active = currency === code;
+            return (
+              <Pressable
+                key={code}
+                onPress={() => handleSelectCurrency(code)}
+                style={[styles.currencyChip, active && styles.currencyChipActive]}
+              >
+                <Text
+                  style={[
+                    styles.currencyChipText,
+                    active && styles.currencyChipTextActive,
+                  ]}
+                >
+                  {code}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
       {statusMessage ? <Text style={styles.status}>{statusMessage}</Text> : null}
 
       <Pressable onPress={handleSignOut} style={styles.signOutBtn}>
@@ -157,6 +217,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   telegramBtnText: { color: colors.cyan, fontWeight: '700', fontSize: 14 },
+  currencyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  currencyChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  currencyChipActive: {
+    backgroundColor: 'rgba(6,182,212,0.16)',
+    borderColor: colors.borderActive,
+  },
+  currencyChipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
+  currencyChipTextActive: { color: colors.cyan },
   status: { color: colors.emerald, fontSize: 13, textAlign: 'center' },
   signOutBtn: {
     backgroundColor: colors.dangerBg,
