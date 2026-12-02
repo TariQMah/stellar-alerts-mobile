@@ -3,13 +3,16 @@ import {
   Linking,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
+import { useAuth } from '@/context/AuthContext';
 import { getStellarExpertTxUrl } from '@/lib/explorer';
 import { formatAssetAmount, formatRelativeTime } from '@/lib/format';
+import { formatPaymentReceipt } from '@/lib/receipt';
 import { colors, radii } from '@/lib/theme';
 
 export default function PaymentDetailScreen() {
@@ -23,6 +26,7 @@ export default function PaymentDetailScreen() {
     receivedAt?: string;
   }>();
 
+  const { user } = useAuth();
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const amount = params.amount ?? '0';
@@ -36,6 +40,22 @@ export default function PaymentDetailScreen() {
   const handleOpenExplorer = async () => {
     if (!explorerUrl) return;
     await Linking.openURL(explorerUrl);
+  };
+
+  const handleShareReceipt = async () => {
+    const message = formatPaymentReceipt({
+      amount,
+      asset,
+      fromAddress,
+      txHash,
+      receivedAt,
+      memo: memo || null,
+      recipientName: user?.displayName ?? null,
+    });
+    await Share.share({
+      title: 'Stellar Payment Receipt',
+      message,
+    });
   };
 
   const handleMarkCopied = (field: string) => {
@@ -94,6 +114,10 @@ export default function PaymentDetailScreen() {
         </View>
       </View>
 
+      <Pressable onPress={handleShareReceipt} style={styles.shareBtn}>
+        <Text style={styles.shareBtnText}>Share Payment Receipt</Text>
+      </Pressable>
+
       {explorerUrl ? (
         <Pressable onPress={handleOpenExplorer} style={styles.explorerBtn}>
           <Text style={styles.explorerBtnText}>Open in Stellar Expert ↗</Text>
@@ -147,6 +171,13 @@ const styles = StyleSheet.create({
   divider: { height: 1, backgroundColor: colors.border },
   inlineBtn: { alignSelf: 'flex-start', paddingVertical: 4 },
   inlineBtnText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  shareBtn: {
+    backgroundColor: colors.blue,
+    borderRadius: radii.md,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  shareBtnText: { color: '#fff', fontSize: 14, fontWeight: '700' },
   explorerBtn: {
     backgroundColor: 'rgba(6,182,212,0.14)',
     borderWidth: 1,
