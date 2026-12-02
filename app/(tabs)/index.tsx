@@ -3,6 +3,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -10,6 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
+import { serializePaymentsToCsv } from '@/lib/csv';
 import { formatAssetAmount, formatRelativeTime } from '@/lib/format';
 import {
   countPaymentsByAsset,
@@ -39,6 +41,15 @@ export default function PaymentsTabScreen() {
     [payments, searchQuery, assetFilter],
   );
   const hasActiveFilters = searchQuery.trim().length > 0 || assetFilter !== 'ALL';
+
+  const handleExportCsv = async () => {
+    if (filteredPayments.length === 0) return;
+    const csv = serializePaymentsToCsv(filteredPayments);
+    await Share.share({
+      title: 'stellar-payments.csv',
+      message: csv,
+    });
+  };
 
   const loadData = useCallback(async () => {
     setRefreshing(true);
@@ -101,7 +112,14 @@ export default function PaymentsTabScreen() {
             </View>
           ) : (
             <View style={styles.filterSection}>
-              <Text style={styles.sectionTitle}>Recent Payments</Text>
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>Recent Payments</Text>
+                {filteredPayments.length > 0 ? (
+                  <Pressable onPress={handleExportCsv} style={styles.exportBtn}>
+                    <Text style={styles.exportBtnText}>Export CSV</Text>
+                  </Pressable>
+                ) : null}
+              </View>
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -222,6 +240,16 @@ const styles = StyleSheet.create({
   },
   ctaBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   sectionTitle: { color: colors.textSecondary, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  exportBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderActive,
+    backgroundColor: 'rgba(6,182,212,0.1)',
+  },
+  exportBtnText: { color: colors.cyan, fontSize: 11, fontWeight: '700' },
   filterSection: { gap: 10 },
   searchInput: {
     backgroundColor: colors.surface,
