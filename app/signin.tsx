@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,7 +12,10 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
+import { extractMagicLinkToken } from '@/lib/magicLink';
 import { colors, radii } from '@/lib/theme';
+
+const RESEND_COOLDOWN_SECONDS = 30;
 
 export default function SignInScreen() {
   const { api, signInWithToken } = useAuth();
@@ -21,8 +24,19 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [step, setStep] = useState<'input' | 'sent'>('input');
   const [devToken, setDevToken] = useState<string | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [showManualToken, setShowManualToken] = useState(false);
+  const [manualInput, setManualInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   const handleRequestLink = async () => {
     const target = email.trim();
@@ -34,6 +48,7 @@ export default function SignInScreen() {
       if (res.success) {
         setStep('sent');
         setDevToken(res.token ?? null);
+        setResendCooldown(RESEND_COOLDOWN_SECONDS);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send magic link.');
@@ -42,19 +57,29 @@ export default function SignInScreen() {
     }
   };
 
-  const handleDevVerify = async () => {
-    if (!devToken || loading) return;
+  const handleVerifyToken = async (rawToken: string) => {
+    const token = extractMagicLinkToken(rawToken);
+    if (!token) {
+      setError('Paste a valid verification link or token.');
+      return;
+    }
+    if (loading) return;
     setLoading(true);
     setError(null);
     try {
-      const verified = await api.verifyMagicLink(devToken);
+      const verified = await api.verifyMagicLink(token);
       await signInWithToken(verified.token);
-      router.replace('/(tabs)');
+      router.replace('/');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Verification failed.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDevVerify = async () => {
+    if (!devToken) return;
+    await handleVerifyToken(devToken);
   };
 
   return (
@@ -127,9 +152,62 @@ export default function SignInScreen() {
               {error ? <Text style={styles.error}>{error}</Text> : null}
 
               <Pressable
+                onPress={handleRequestLink}
+                disabled={loading || resendCooldown > 0}
+                style={[
+                  styles.outlineBtn,
+                  (loading || resendCooldown > 0) && styles.disabledBtn,
+                ]}
+              >
+                <Text style={styles.outlineBtnText}>
+                  {resendCooldown > 0
+                    ? `Resend in ${resendCooldown}s`
+                    : 'Resend Magic Link'}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setShowManualToken((prev) => !prev)}
+                style={styles.secondaryBtn}
+              >
+                <Text style={styles.secondaryBtnText}>
+                  {showManualToken
+                    ? 'Hide manual token input'
+                    : 'Opened email on another device? Paste link/token'}
+                </Text>
+              </Pressable>
+
+              {showManualToken ? (
+                <View style={styles.manualBox}>
+                  <TextInput
+                    value={manualInput}
+                    onChangeText={setManualInput}
+                    placeholder="Paste verification URL or token"
+                    placeholderTextColor={colors.textMuted}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={styles.input}
+                  />
+                  <Pressable
+                    onPress={() => handleVerifyToken(manualInput)}
+                    disabled={loading || !manualInput.trim()}
+                    style={[
+                      styles.primaryBtn,
+                      (loading || !manualInput.trim()) && styles.disabledBtn,
+                    ]}
+                  >
+                    <Text style={styles.primaryBtnText}>Verify Token</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <Pressable
                 onPress={() => {
                   setStep('input');
                   setDevToken(null);
+                  setResendCooldown(0);
+                  setShowManualToken(false);
+                  setManualInput('');
                   setError(null);
                 }}
                 style={styles.secondaryBtn}
@@ -197,6 +275,15 @@ const styles = StyleSheet.create({
   devBtnText: { color: colors.emerald, fontSize: 14, fontWeight: '700' },
   secondaryBtn: { paddingVertical: 10, alignItems: 'center' },
   secondaryBtnText: { color: colors.textSecondary, fontSize: 13, fontWeight: '600' },
+  outlineBtn: {
+    borderWidth: 1,
+    borderColor: colors.borderActive,
+    borderRadius: radii.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  outlineBtnText: { color: colors.cyan, fontSize: 14, fontWeight: '700' },
+  manualBox: { gap: 10, marginTop: 4 },
   disabledBtn: { opacity: 0.5 },
   pressedBtn: { opacity: 0.85 },
   sentHeading: { color: colors.textPrimary, fontSize: 18, fontWeight: '700' },
