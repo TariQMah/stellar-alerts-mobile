@@ -3,11 +3,14 @@ import {
   Alert,
   FlatList,
   Pressable,
+  RefreshControl,
+  Share,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { WalletSkeleton } from '@/components/WalletSkeleton';
 import { useAuth } from '@/context/AuthContext';
 import { isValidStellarPublicKey, truncateAddress } from '@/lib/strkey';
 import { colors, radii } from '@/lib/theme';
@@ -16,17 +19,26 @@ import type { Wallet } from '@/types/api';
 export default function WalletsTabScreen() {
   const { api } = useAuth();
   const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [publicKey, setPublicKey] = useState('');
   const [label, setLabel] = useState('');
+  const [editingWalletId, setEditingWalletId] = useState<string | null>(null);
+  const [editingLabel, setEditingLabel] = useState('');
+  const [savingRename, setSavingRename] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const loadWallets = useCallback(async () => {
+  const loadWallets = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
     try {
       const list = await api.listWallets();
       setWallets(list);
     } catch {
       // ignore transient error
+    } finally {
+      setLoadingInitial(false);
+      setRefreshing(false);
     }
   }, [api]);
 
@@ -50,6 +62,28 @@ export default function WalletsTabScreen() {
       setError(err instanceof Error ? err.message : 'Failed to add wallet.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleShareAddress = async (wallet: Wallet) => {
+    await Share.share({
+      title: wallet.label || 'Stellar Public Key',
+      message: wallet.publicKey,
+    });
+  };
+
+  const handleSaveRename = async (walletId: string) => {
+    if (!editingLabel.trim() || savingRename) return;
+    setSavingRename(true);
+    try {
+      await api.updateWalletLabel(walletId, editingLabel);
+      setEditingWalletId(null);
+      setEditingLabel('');
+      await loadWallets();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to rename wallet.');
+    } finally {
+      setSavingRename(false);
     }
   };
 
@@ -77,6 +111,14 @@ export default function WalletsTabScreen() {
       contentContainerStyle={styles.content}
       data={wallets}
       keyExtractor={(item) => item.id}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => loadWallets(true)}
+          tintColor={colors.cyan}
+        />
+      }
+      ListEmptyComponent={loadingInitial ? <WalletSkeleton count={2} /> : null}
       ListHeaderComponent={
         <View style={styles.formCard}>
           <Text style={styles.heading}>Add Watch-Only Wallet</Text>
@@ -113,17 +155,65 @@ export default function WalletsTabScreen() {
           </Pressable>
         </View>
       }
-      renderItem={({ item }) => (
-        <View style={styles.walletRow}>
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={styles.walletLabel}>{item.label || 'Watched Wallet'}</Text>
-            <Text style={styles.walletKey}>{truncateAddress(item.publicKey, 8, 6)}</Text>
+      renderItem={({ item }) => {
+        const isEditing = editingWalletId === item.id;
+        return (
+          <View style={styles.walletRow}>
+            <View style={{ flex: 1, gap: 4 }}>
+              {isEditing ? (
+                <View style={styles.renameRow}>
+                  <TextInput
+                    value={editingLabel}
+                    onChangeText={setEditingLabel}
+                    placeholder="Wallet nickname"
+                    placeholderTextColor={colors.textMuted}
+                    style={styles.renameInput}
+                    autoFocus
+                  />
+                  <Pressable
+                    onPress={() => handleSaveRename(item.id)}
+                    disabled={savingRename}
+                    style={styles.saveBtn}
+                  >
+                    <Text style={styles.saveBtnText}>Save</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setEditingWalletId(null);
+                      setEditingLabel('');
+                    }}
+                    style={styles.actionBtn}
+                  >
+                    <Text style={styles.actionBtnText}>Cancel</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <Text style={styles.walletLabel}>{item.label || 'Watched Wallet'}</Text>
+              )}
+              <Text selectable style={styles.walletKey}>
+                {truncateAddress(item.publicKey, 8, 6)}
+              </Text>
+              <View style={styles.actionsRow}>
+                <Pressable onPress={() => handleShareAddress(item)} style={styles.actionBtn}>
+                  <Text style={styles.actionBtnText}>Share Key</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    setEditingWalletId(item.id);
+                    setEditingLabel(item.label || '');
+                  }}
+                  style={styles.actionBtn}
+                >
+                  <Text style={styles.actionBtnText}>Rename</Text>
+                </Pressable>
+                <Pressable onPress={() => handleDelete(item)} style={styles.removeBtn}>
+                  <Text style={styles.removeBtnText}>Remove</Text>
+                </Pressable>
+              </View>
+            </View>
           </View>
-          <Pressable onPress={() => handleDelete(item)} style={styles.removeBtn}>
-            <Text style={styles.removeBtnText}>Remove</Text>
-          </Pressable>
-        </View>
-      )}
+        );
+      }}
     />
   );
 }
@@ -172,9 +262,38 @@ const styles = StyleSheet.create({
   },
   walletLabel: { color: colors.textPrimary, fontSize: 15, fontWeight: '700' },
   walletKey: { color: colors.cyan, fontSize: 12 },
+  actionsRow: { flexDirection: 'row', gap: 8, marginTop: 6 },
+  actionBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radii.md,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  actionBtnText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  renameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  renameInput: {
+    flex: 1,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderActive,
+    borderRadius: radii.md,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    color: colors.textPrimary,
+    fontSize: 13,
+  },
+  saveBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radii.md,
+    backgroundColor: colors.blue,
+  },
+  saveBtnText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   removeBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: radii.md,
     backgroundColor: colors.dangerBg,
   },
