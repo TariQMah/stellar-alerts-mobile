@@ -65,4 +65,36 @@ describe('StellarAlertsApiClient', () => {
     const sync = await client.createTelegramSyncCode();
     expect(sync.deepLink).toBe('https://t.me/StellarAlertsBot?start=ABC123');
   });
+
+  it('updates wallet nickname via PATCH /wallets/:id/metadata', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        success: true,
+        wallet: {
+          id: 'w1',
+          publicKey: 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN',
+          label: 'Client Retainers',
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      }),
+    });
+
+    const client = new StellarAlertsApiClient({
+      baseUrl: 'https://api.stellaralerts.io',
+      getToken: () => 'jwt_123',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const updated = await client.updateWalletLabel('w1', '  Client Retainers  ');
+    expect(updated.label).toBe('Client Retainers');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.stellaralerts.io/wallets/w1/metadata',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ label: 'Client Retainers' }),
+      }),
+    );
+  });
 });

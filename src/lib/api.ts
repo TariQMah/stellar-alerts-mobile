@@ -114,6 +114,17 @@ export class StellarAlertsApiClient {
     return data.wallet;
   }
 
+  async updateWalletLabel(walletId: string, label: string): Promise<Wallet> {
+    const data = await this.request<{ success: boolean; wallet: Wallet }>(
+      `/wallets/${encodeURIComponent(walletId)}/metadata`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ label: label.trim() }),
+      },
+    );
+    return data.wallet;
+  }
+
   async deleteWallet(walletId: string): Promise<void> {
     await this.request(`/wallets/${encodeURIComponent(walletId)}`, {
       method: 'DELETE',
