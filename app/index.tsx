@@ -1,10 +1,11 @@
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
+import { resolveInitialRoute } from '@/lib/onboarding';
 import { colors } from '@/lib/theme';
 
 export default function IndexScreen() {
-  const { token, isRestoring } = useAuth();
+  const { token, user, isRestoring } = useAuth();
 
   if (isRestoring) {
     return (
@@ -14,5 +15,5 @@ export default function IndexScreen() {
     );
   }
 
-  return <Redirect href={token ? '/(tabs)' : '/signin'} />;
+  return <Redirect href={resolveInitialRoute(token, user)} />;
 }
