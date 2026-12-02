@@ -154,7 +154,23 @@ export default function PaymentsTabScreen() {
         ) : null
       }
       renderItem={({ item }) => (
-        <View style={styles.paymentRow}>
+        <Pressable
+          onPress={() =>
+            router.push({
+              pathname: '/payment/[id]',
+              params: {
+                id: item.id,
+                txHash: item.txHash,
+                fromAddress: item.fromAddress,
+                amount: String(item.amount),
+                asset: item.asset,
+                memo: item.memo ?? '',
+                receivedAt: item.receivedAt,
+              },
+            })
+          }
+          style={styles.paymentRow}
+        >
           <View style={styles.paymentLeft}>
             <Text style={styles.paymentAmount}>
               +{formatAssetAmount(item.amount, item.asset)}
@@ -165,7 +181,7 @@ export default function PaymentsTabScreen() {
             {item.memo ? <Text style={styles.paymentMemo}>Memo: {item.memo}</Text> : null}
           </View>
           <Text style={styles.paymentTime}>{formatRelativeTime(item.receivedAt)}</Text>
-        </View>
+        </Pressable>
       )}
     />
   );

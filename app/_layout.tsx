@@ -12,7 +12,18 @@ export default function RootLayout() {
           headerShown: false,
           contentStyle: { backgroundColor: colors.bg },
         }}
-      />
+      >
+        <Stack.Screen
+          name="payment/[id]"
+          options={{
+            headerShown: true,
+            title: 'Payment Details',
+            headerStyle: { backgroundColor: colors.bg },
+            headerTintColor: colors.textPrimary,
+            headerShadowVisible: false,
+          }}
+        />
+      </Stack>
     </AuthProvider>
   );
 }
