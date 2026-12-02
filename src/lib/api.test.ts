@@ -97,4 +97,43 @@ describe('StellarAlertsApiClient', () => {
       }),
     );
   });
+
+  it('parses wallet ingestion status for synced and newly added wallets', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          lastCursor: '987654321',
+          lastSyncedAt: '2026-12-01T10:00:00Z',
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          success: true,
+          lastCursor: null,
+        }),
+      });
+
+    const client = new StellarAlertsApiClient({
+      baseUrl: 'https://api.stellaralerts.io',
+      getToken: () => 'jwt_123',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const synced = await client.getWalletIngestionStatus('w1');
+    expect(synced).toEqual({
+      walletId: 'w1',
+      status: 'synced',
+      lastCursor: '987654321',
+      lastSyncedAt: '2026-12-01T10:00:00Z',
+    });
+
+    const pending = await client.getWalletIngestionStatus('w2');
+    expect(pending.status).toBe('pending');
+  });
 });

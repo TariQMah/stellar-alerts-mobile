@@ -4,6 +4,7 @@ import type {
   TelegramSyncLink,
   UserProfile,
   Wallet,
+  WalletIngestionStatus,
 } from '@/types/api';
 
 export class ApiError extends Error {
@@ -123,6 +124,36 @@ export class StellarAlertsApiClient {
       },
     );
     return data.wallet;
+  }
+
+  async getWalletIngestionStatus(walletId: string): Promise<WalletIngestionStatus> {
+    const data = await this.request<{
+      success?: boolean;
+      status?: string;
+      lastCursor?: string | null;
+      lastSyncedAt?: string | null;
+      ingestion?: {
+        status?: string;
+        lastCursor?: string | null;
+        lastSyncedAt?: string | null;
+      };
+    }>(`/wallets/${encodeURIComponent(walletId)}/ingestion-status`);
+
+    const source = data.ingestion ?? data;
+    const rawStatus = (source.status ?? '').toLowerCase();
+    const status: WalletIngestionStatus['status'] =
+      rawStatus === 'synced' || Boolean(source.lastCursor)
+        ? 'synced'
+        : rawStatus === 'syncing'
+          ? 'syncing'
+          : 'pending';
+
+    return {
+      walletId,
+      status,
+      lastCursor: source.lastCursor ?? null,
+      lastSyncedAt: source.lastSyncedAt ?? null,
+    };
   }
 
   async deleteWallet(walletId: string): Promise<void> {

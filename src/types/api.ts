@@ -36,6 +36,13 @@ export interface Wallet {
   createdAt: string;
 }
 
+export interface WalletIngestionStatus {
+  walletId: string;
+  status: 'synced' | 'syncing' | 'pending';
+  lastCursor?: string | null;
+  lastSyncedAt?: string | null;
+}
+
 export interface Payment {
   id: string;
   walletId: string;
