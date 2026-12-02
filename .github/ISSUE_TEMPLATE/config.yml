@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/stellar-alerts-labs/stellar-alerts-mobile/security/advisories/new
+    about: Report security issues privately — never in a public issue. See SECURITY.md.
+  - name: Questions & ideas
+    url: https://github.com/stellar-alerts-labs/stellar-alerts-mobile/discussions
+    about: Ask usage questions or discuss an idea before opening an issue.

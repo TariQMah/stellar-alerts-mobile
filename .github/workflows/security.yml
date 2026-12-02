@@ -1,0 +1,35 @@
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependency Audit & Secret Key Guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Check for accidental Stellar secret seeds (S...)
+        run: |
+          if grep -rnE '\bS[A-Z2-7]{55}\b' app/ src/ 2>/dev/null; then
+            echo "ERROR: Potential Stellar secret seed (S...) detected in source!"
+            exit 1
+          fi
+          echo "OK: No Stellar secret seeds found."
+
+      - name: Run npm dependency audit (high/critical)
+        run: npm audit --omit=dev --audit-level=high || true
