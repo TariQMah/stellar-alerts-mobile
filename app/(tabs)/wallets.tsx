@@ -136,7 +136,7 @@ export default function WalletsTabScreen() {
           tintColor={colors.cyan}
         />
       }
-      ListEmptyComponent={loadingInitial ? <WalletSkeleton count={2} /> : null}
+      ListEmptyComponent={loadingInitial ? <WalletSkeleton count={2} /> : undefined}
       ListHeaderComponent={
         <View style={styles.formCard}>
           <Text style={styles.heading}>Add Watch-Only Wallet</Text>

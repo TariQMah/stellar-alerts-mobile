@@ -169,7 +169,7 @@ export default function PaymentsTabScreen() {
               </Pressable>
             ) : null}
           </View>
-        ) : null
+        ) : undefined
       }
       renderItem={({ item }) => (
         <Pressable
