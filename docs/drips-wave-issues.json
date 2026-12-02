@@ -1,0 +1,445 @@
+[
+  {
+    "id": 1,
+    "title": "[FEAT]: Register Expo Push Notification Token with Stellar Alerts API",
+    "category": "Mobile / Push",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "High",
+    "estimatedPoints": 200,
+    "labels": ["enhancement", "push-notifications", "mobile"],
+    "summary": "Integrate expo-notifications to request permission, obtain an Expo Push Token, and register it with the backend notification preferences endpoint.",
+    "background": "Freelancers rely on immediate lock-screen notifications when client payments arrive.",
+    "problemStatement": "The mobile app currently supports email and Telegram alerts but does not yet register native iOS/Android push tokens.",
+    "proposedSolution": "Add a push notification service in src/lib/push.ts using expo-notifications, handle permission states gracefully, and expose a toggle in app/(tabs)/settings.tsx.",
+    "filesLikelyAffected": [
+      "src/lib/push.ts",
+      "app/(tabs)/settings.tsx",
+      "app.json"
+    ],
+    "acceptanceCriteria": [
+      "Requests push notification permissions cleanly on iOS and Android",
+      "Handles denied permissions with a clear settings deep-link prompt",
+      "Persists push token via API client and displays active status in Settings"
+    ],
+    "testingRequirements": [
+      "Unit test permission state transitions and token registration calls"
+    ]
+  },
+  {
+    "id": 2,
+    "title": "[FEAT]: Real-Time WebSocket Payment Feed & Live Toast Banner",
+    "category": "Mobile / Realtime",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "High",
+    "estimatedPoints": 200,
+    "labels": ["enhancement", "realtime", "websocket"],
+    "summary": "Connect to the Stellar Alerts /ws endpoint with exponential backoff reconnect and prepend incoming payments live on the Payments tab.",
+    "background": "Pull-to-refresh works for manual checks, but freelancers expect live updates when the app is open.",
+    "problemStatement": "Users must manually pull to refresh to see newly settled Stellar payments.",
+    "proposedSolution": "Create src/lib/socket.ts with JWT query auth, AppState background/foreground pause & resume, and an animated incoming payment toast banner.",
+    "filesLikelyAffected": [
+      "src/lib/socket.ts",
+      "app/(tabs)/index.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Automatically connects on foreground and pauses cleanly on background",
+      "Prepends new payments without duplicate entries",
+      "Shows a dismissible live incoming payment toast banner"
+    ],
+    "testingRequirements": [
+      "Unit test reconnect backoff and duplicate payment deduplication"
+    ]
+  },
+  {
+    "id": 3,
+    "title": "[FEAT]: QR Code Scanner for Adding Watch-Only Stellar Wallets",
+    "category": "Mobile / Wallets",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "High",
+    "estimatedPoints": 200,
+    "labels": ["enhancement", "wallets", "camera"],
+    "summary": "Add a camera QR scanner modal using expo-camera so users can scan Stellar G... public keys or web+stellar: URIs instead of typing 56 characters.",
+    "background": "Typing or copy-pasting 56-character Stellar addresses on mobile is error-prone.",
+    "problemStatement": "Users currently must manually paste public keys on the Wallets tab.",
+    "proposedSolution": "Create a QRScannerModal component that parses raw G... keys and SEP-0007 web+stellar: URIs, validates via isValidStellarPublicKey, and rejects S... secret keys with a clear warning.",
+    "filesLikelyAffected": [
+      "src/components/QRScannerModal.tsx",
+      "app/(tabs)/wallets.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Extracts valid G... public keys from raw QR strings and SEP-0007 URIs",
+      "Explicitly blocks and warns if a secret seed (S...) QR code is scanned",
+      "Gracefully handles denied camera permissions"
+    ],
+    "testingRequirements": [
+      "Unit test SEP-0007 URI parser and secret-key rejection"
+    ]
+  },
+  {
+    "id": 4,
+    "title": "[FEAT]: Payment Detail Sheet with Stellar Expert Link & Copy Actions",
+    "category": "Mobile / Payments",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Medium",
+    "estimatedPoints": 150,
+    "labels": ["enhancement", "ux", "payments"],
+    "summary": "Tapping any payment row opens a clean detail screen/sheet showing full sender address, amount, asset, memo, timestamp, copy buttons, and Open in Stellar Expert.",
+    "background": "The payment list shows truncated sender addresses to stay compact.",
+    "problemStatement": "Freelancers cannot inspect full transaction hashes, memos, or open Stellar Expert from a payment row.",
+    "proposedSolution": "Add app/payment/[id].tsx route or modal sheet displaying full payment metadata with clipboard copy feedback and network-aware Stellar Expert URL.",
+    "filesLikelyAffected": [
+      "app/payment/[id].tsx",
+      "app/(tabs)/index.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Displays full sender address, txHash, memo, asset, and formatted timestamp",
+      "One-tap copy for txHash and sender address with confirmation state",
+      "Opens Testnet or Mainnet Stellar Expert link based on EXPO_PUBLIC_STELLAR_NETWORK"
+    ],
+    "testingRequirements": [
+      "Unit test Stellar Expert URL builder for testnet and mainnet"
+    ]
+  },
+  {
+    "id": 5,
+    "title": "[FEAT]: Shareable Freelancer Payment Receipt Card",
+    "category": "Mobile / Receipts",
+    "milestone": "Milestone 3 – Receipts & Security",
+    "complexity": "High",
+    "estimatedPoints": 200,
+    "labels": ["enhancement", "receipts", "freelancer"],
+    "summary": "Generate a clean, shareable payment receipt summary (Share Sheet / formatted receipt text or image) that freelancers can send directly to clients as proof of payment.",
+    "background": "Freelancers frequently need to confirm payment receipt to clients over WhatsApp, Telegram, or email.",
+    "problemStatement": "There is no built-in way to share a clean formatted payment confirmation from the mobile app.",
+    "proposedSolution": "Add a ReceiptCard component and Share Receipt action on the payment detail view using React Native Share API.",
+    "filesLikelyAffected": [
+      "src/lib/receipt.ts",
+      "src/components/ReceiptCard.tsx",
+      "app/payment/[id].tsx"
+    ],
+    "acceptanceCriteria": [
+      "Formats receipt with amount, asset, sender, date, memo, and Stellar Expert verification link",
+      "Triggers native iOS/Android share sheet cleanly"
+    ],
+    "testingRequirements": [
+      "Unit test receipt text formatter with and without memo fields"
+    ]
+  },
+  {
+    "id": 6,
+    "title": "[FEAT]: Biometric App Lock (FaceID / TouchID) in Settings",
+    "category": "Mobile / Security",
+    "milestone": "Milestone 3 – Receipts & Security",
+    "complexity": "High",
+    "estimatedPoints": 200,
+    "labels": ["enhancement", "security", "biometrics"],
+    "summary": "Add an opt-in biometric app lock using expo-local-authentication so freelancers can protect their payment history on shared or unlocked phones.",
+    "background": "Financial history on mobile devices should support optional FaceID/TouchID protection.",
+    "problemStatement": "Returning to the app immediately displays balances and payment history without optional biometric verification.",
+    "proposedSolution": "Add a BiometricLockGate wrapper and toggle in Settings persisted via expo-secure-store.",
+    "filesLikelyAffected": [
+      "src/lib/biometrics.ts",
+      "app/_layout.tsx",
+      "app/(tabs)/settings.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Checks hardware biometric availability before showing the toggle",
+      "Locks app on resume from background when enabled",
+      "Allows fallback to device passcode"
+    ],
+    "testingRequirements": [
+      "Unit test lock state controller and hardware capability checks"
+    ]
+  },
+  {
+    "id": 7,
+    "title": "[FEAT]: Offline Read Cache for Recent Payments and Wallets",
+    "category": "Mobile / Offline",
+    "milestone": "Milestone 3 – Receipts & Security",
+    "complexity": "High",
+    "estimatedPoints": 200,
+    "labels": ["enhancement", "offline", "performance"],
+    "summary": "Cache the latest wallets and payments locally so the app renders immediately on launch and remains readable offline, with a subtle 'Offline' indicator.",
+    "background": "Freelancers on spotty mobile networks shouldn't see blank screens when checking past payments.",
+    "problemStatement": "Currently, launching offline shows empty payment and wallet lists.",
+    "proposedSolution": "Add a versioned cache helper in src/lib/cache.ts with stale-while-revalidate loading on the Payments and Wallets tabs.",
+    "filesLikelyAffected": [
+      "src/lib/cache.ts",
+      "app/(tabs)/index.tsx",
+      "app/(tabs)/wallets.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Renders cached wallets and payments immediately on cold start",
+      "Clears cached data completely on Sign Out",
+      "Displays an offline banner when network requests fail"
+    ],
+    "testingRequirements": [
+      "Unit test cache read/write, schema version invalidation, and sign-out cleanup"
+    ]
+  },
+  {
+    "id": 8,
+    "title": "[FEAT]: CSV Payment History Export via Native Share Sheet",
+    "category": "Mobile / Exports",
+    "milestone": "Milestone 3 – Receipts & Security",
+    "complexity": "Medium",
+    "estimatedPoints": 150,
+    "labels": ["enhancement", "exports", "freelancer"],
+    "summary": "Allow freelancers to export their payment history as a clean RFC 4180 CSV file for bookkeeping and taxes using expo-file-system and expo-sharing.",
+    "background": "Freelancers need simple CSV exports for accounting and tax reporting.",
+    "problemStatement": "CSV export is available on web but missing on mobile.",
+    "proposedSolution": "Add src/lib/csv.ts with proper CSV escaping (including CSV formula injection protection) and an Export CSV action on the Payments tab.",
+    "filesLikelyAffected": [
+      "src/lib/csv.ts",
+      "app/(tabs)/index.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Generates valid CSV with date, amount, asset, sender, memo, and txHash columns",
+      "Neutralizes spreadsheet formula injection prefixes (=, +, -, @)",
+      "Opens native share sheet to save or email the CSV file"
+    ],
+    "testingRequirements": [
+      "Unit test CSV serialization, quoting, and formula-injection escaping"
+    ]
+  },
+  {
+    "id": 9,
+    "title": "[FEAT]: Display Currency Preference Selector (USD, EUR, GBP, NGN, XLM)",
+    "category": "Mobile / UX",
+    "milestone": "Milestone 3 – Receipts & Security",
+    "complexity": "Medium",
+    "estimatedPoints": 150,
+    "labels": ["enhancement", "ux", "currency"],
+    "summary": "Add a persisted display currency preference in Settings and show estimated fiat equivalents on the Payments Overview summary card.",
+    "background": "Freelancers think about income in their local currency as well as XLM/USDC.",
+    "problemStatement": "The summary card currently displays only raw XLM volume.",
+    "proposedSolution": "Create a currency preference store and formatting helper with clean fallback when rates are unavailable.",
+    "filesLikelyAffected": [
+      "src/lib/currency.ts",
+      "app/(tabs)/index.tsx",
+      "app/(tabs)/settings.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Supports USD, EUR, GBP, NGN, and XLM display options",
+      "Persists selected currency across app restarts"
+    ],
+    "testingRequirements": [
+      "Unit test currency conversion and locale formatting"
+    ]
+  },
+  {
+    "id": 10,
+    "title": "[FEAT]: Search & Asset Filter Bar on Payments Tab",
+    "category": "Mobile / Payments",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Medium",
+    "estimatedPoints": 150,
+    "labels": ["enhancement", "payments", "ux"],
+    "summary": "Add a search bar (filter by memo, sender address, or txHash) and quick asset filter chips (All, XLM, USDC) to the Payments list.",
+    "background": "Once freelancers accumulate dozens of client payments, finding a specific invoice memo requires search.",
+    "problemStatement": "The Payments tab currently displays an unfiltered flat list.",
+    "proposedSolution": "Add a pure filter helper in src/lib/paymentFilter.ts and render search input + asset chips in the Payments list header.",
+    "filesLikelyAffected": [
+      "src/lib/paymentFilter.ts",
+      "app/(tabs)/index.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Filters case-insensitively across memo, fromAddress, and txHash",
+      "Supports quick asset filter chips with active count badge",
+      "Provides a 1-tap Clear Filters state when no payments match"
+    ],
+    "testingRequirements": [
+      "Unit test payment filtering across all fields and edge cases"
+    ]
+  },
+  {
+    "id": 11,
+    "title": "[FEAT]: Wallet Nickname Editing & Copy Public Key on Wallets Tab",
+    "category": "Mobile / Wallets",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Medium",
+    "estimatedPoints": 150,
+    "labels": ["enhancement", "wallets", "ux"],
+    "summary": "Let users rename watched wallets inline (PATCH /wallets/:id/metadata) and copy their public key in one tap to share with clients.",
+    "background": "Freelancers frequently share their Stellar address with clients and organize wallets by purpose.",
+    "problemStatement": "Wallets can currently only be added or removed, not renamed or copied.",
+    "proposedSolution": "Add updateWalletLabel to StellarAlertsApiClient and add Copy + Rename controls on each wallet card.",
+    "filesLikelyAffected": [
+      "src/lib/api.ts",
+      "app/(tabs)/wallets.tsx"
+    ],
+    "acceptanceCriteria": [
+      "One-tap copy copies full 56-character public key with visual confirmation",
+      "Inline rename persists via PATCH /wallets/:id/metadata"
+    ],
+    "testingRequirements": [
+      "Unit test updateWalletLabel API client method"
+    ]
+  },
+  {
+    "id": 12,
+    "title": "[FEAT]: Guided 2-Step First-Time Freelancer Onboarding Screen",
+    "category": "Mobile / Onboarding",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Medium",
+    "estimatedPoints": 150,
+    "labels": ["enhancement", "onboarding", "ux"],
+    "summary": "Show a welcoming 2-step onboarding flow (1. Display Name → 2. Add First Wallet + 1-Click Telegram) when user.onboardingCompletedAt is null.",
+    "background": "Matching the web Personal / Freelancer onboarding gives new mobile users a clear Day-1 path.",
+    "problemStatement": "First-time mobile users land directly on an empty Payments tab without setting their display name or Telegram alerts.",
+    "proposedSolution": "Create app/onboarding.tsx that calls api.updateProfile({ displayName, completeOnboarding: true }) on finish.",
+    "filesLikelyAffected": [
+      "app/onboarding.tsx",
+      "app/index.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Routes first-time users to /onboarding once, then remembers completion via backend profile",
+      "Allows skipping directly to /(tabs) at any time"
+    ],
+    "testingRequirements": [
+      "Unit test onboarding routing decision helper"
+    ]
+  },
+  {
+    "id": 13,
+    "title": "[FEAT]: Manual Magic Link Token Fallback Input on Sign-In Screen",
+    "category": "Mobile / Auth",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Trivial",
+    "estimatedPoints": 100,
+    "labels": ["enhancement", "auth", "good first issue"],
+    "summary": "Add an expandable 'Paste verification token manually' option on the Check Your Inbox screen for users opening their email on a different device.",
+    "background": "Users sometimes read their magic link email on a laptop while signing into the mobile app.",
+    "problemStatement": "Cross-device magic link sign-in currently requires deep-linking on the same phone.",
+    "proposedSolution": "Add a collapsible token input on app/signin.tsx that calls api.verifyMagicLink(token) and signs in.",
+    "filesLikelyAffected": [
+      "app/signin.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Allows pasting a magic link token or full verify URL and extracts the token parameter",
+      "Displays clear error message for expired or invalid tokens"
+    ],
+    "testingRequirements": [
+      "Unit test token extractor from raw token string and full URL"
+    ]
+  },
+  {
+    "id": 14,
+    "title": "[FEAT]: Pull-to-Refresh & Skeleton Loading Placeholders on Wallets Tab",
+    "category": "Mobile / UX",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Trivial",
+    "estimatedPoints": 100,
+    "labels": ["enhancement", "ux", "good first issue"],
+    "summary": "Add pull-to-refresh and clean skeleton loading placeholders to the Wallets tab.",
+    "background": "The Payments tab has pull-to-refresh, while the Wallets tab loads silently without feedback.",
+    "problemStatement": "Users cannot manually refresh their wallet list or tell when wallets are loading.",
+    "proposedSolution": "Add RefreshControl and a lightweight WalletSkeleton component to app/(tabs)/wallets.tsx.",
+    "filesLikelyAffected": [
+      "app/(tabs)/wallets.tsx",
+      "src/components/WalletSkeleton.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Shows 2 skeleton rows during initial fetch",
+      "Pull-to-refresh reloads wallets from the API"
+    ],
+    "testingRequirements": [
+      "Verify typecheck and existing unit tests pass"
+    ]
+  },
+  {
+    "id": 15,
+    "title": "[FEAT]: Haptic Feedback on Key Actions (Add Wallet, Copy, Incoming Payment)",
+    "category": "Mobile / UX",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Trivial",
+    "estimatedPoints": 100,
+    "labels": ["enhancement", "ux", "good first issue"],
+    "summary": "Add subtle native haptic feedback using expo-haptics for wallet additions, copy actions, and validation errors.",
+    "background": "Tactile feedback makes mobile financial apps feel responsive and trustworthy.",
+    "problemStatement": "Actions currently provide only visual state changes.",
+    "proposedSolution": "Create a safe src/lib/haptics.ts wrapper (no-op on web/unsupported devices) and invoke it on success/error actions.",
+    "filesLikelyAffected": [
+      "src/lib/haptics.ts",
+      "app/(tabs)/wallets.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Triggers success notification haptic on wallet add",
+      "Gracefully no-ops when haptics are unavailable"
+    ],
+    "testingRequirements": [
+      "Unit test haptics wrapper fallback safety"
+    ]
+  },
+  {
+    "id": 16,
+    "title": "[FEAT]: Tab Bar Vector Icons & Active Indicator Polish",
+    "category": "Mobile / UI",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Trivial",
+    "estimatedPoints": 100,
+    "labels": ["enhancement", "ui", "good first issue"],
+    "summary": "Add crisp @expo/vector-icons icons for the Payments, Wallets, and Settings bottom tabs with accessible labels.",
+    "background": "The initial scaffold uses text-only tab labels.",
+    "problemStatement": "Bottom navigation tabs lack clear icons for quick mobile scanning.",
+    "proposedSolution": "Install @expo/vector-icons and configure tabBarIcon on each tab in app/(tabs)/_layout.tsx.",
+    "filesLikelyAffected": [
+      "app/(tabs)/_layout.tsx",
+      "package.json"
+    ],
+    "acceptanceCriteria": [
+      "Each of the 3 tabs renders an appropriate vector icon in active and inactive states",
+      "Maintains WCAG contrast against the dark surface tab bar"
+    ],
+    "testingRequirements": [
+      "Verify typecheck passes with strict mode"
+    ]
+  },
+  {
+    "id": 17,
+    "title": "[FEAT]: Resend Magic Link Cooldown Timer on Sign-In Screen",
+    "category": "Mobile / Auth",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Trivial",
+    "estimatedPoints": 100,
+    "labels": ["enhancement", "auth", "good first issue"],
+    "summary": "Add a 30-second countdown resend button on the 'Check your inbox' screen matching the web app sign-in flow.",
+    "background": "Users sometimes miss the first magic link email and need a rate-limited resend button.",
+    "problemStatement": "Users currently must tap 'Use another email' and re-type their address to resend a magic link.",
+    "proposedSolution": "Add a 30s countdown state and 'Resend Magic Link' button to the sent state in app/signin.tsx.",
+    "filesLikelyAffected": [
+      "app/signin.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Button is disabled with countdown text ('Resend in 29s') for 30 seconds after sending",
+      "Re-triggers api.requestMagicLink when countdown reaches 0"
+    ],
+    "testingRequirements": [
+      "Verify typecheck and unit tests pass"
+    ]
+  },
+  {
+    "id": 18,
+    "title": "[FEAT]: Wallet Ingestion Health Status Pill on Wallets Tab",
+    "category": "Mobile / Wallets",
+    "milestone": "Milestone 2 – Native Alerts",
+    "complexity": "Medium",
+    "estimatedPoints": 150,
+    "labels": ["enhancement", "wallets", "reliability"],
+    "summary": "Fetch GET /wallets/:id/ingestion-status for each watched wallet and display a clear 'Synced' or 'Syncing' status pill with last-synced time.",
+    "background": "Freelancers want confidence that their wallet is actively being monitored by the Horizon watcher.",
+    "problemStatement": "The Wallets tab shows addresses without indicating live ingestion health.",
+    "proposedSolution": "Add getWalletIngestionStatus to StellarAlertsApiClient and render a compact status badge on each wallet card.",
+    "filesLikelyAffected": [
+      "src/lib/api.ts",
+      "app/(tabs)/wallets.tsx"
+    ],
+    "acceptanceCriteria": [
+      "Displays live synced status and relative last-synced timestamp per wallet",
+      "Handles missing cursor state gracefully for newly added wallets"
+    ],
+    "testingRequirements": [
+      "Unit test getWalletIngestionStatus response parsing"
+    ]
+  }
+]

@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError, StellarAlertsApiClient } from './api';
+
+describe('StellarAlertsApiClient', () => {
+  it('attaches Authorization and X-Workspace-Id headers on authenticated calls', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, wallets: [] }),
+    });
+
+    const client = new StellarAlertsApiClient({
+      baseUrl: 'https://api.stellaralerts.io/',
+      getToken: () => 'jwt_123',
+      getWorkspaceId: () => 'ws_personal_1',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const wallets = await client.listWallets();
+    expect(wallets).toEqual([]);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.stellaralerts.io/wallets',
+      expect.objectContaining({
+        headers: expect.objectContaining({
+          Authorization: 'Bearer jwt_123',
+          'X-Workspace-Id': 'ws_personal_1',
+        }),
+      }),
+    );
+  });
+
+  it('throws ApiError with status and code on HTTP failure', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ error: { message: 'Forbidden', code: 'WORKSPACE_ACCESS_DENIED' } }),
+    });
+
+    const client = new StellarAlertsApiClient({
+      baseUrl: 'https://api.stellaralerts.io',
+      getToken: () => 'jwt_123',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    await expect(client.listWallets()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 403,
+      code: 'WORKSPACE_ACCESS_DENIED',
+    } satisfies Partial<ApiError>);
+  });
+
+  it('builds a fallback Telegram deepLink when backend returns only sync code', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ success: true, code: 'ABC123' }),
+    });
+
+    const client = new StellarAlertsApiClient({
+      baseUrl: 'https://api.stellaralerts.io',
+      getToken: () => 'jwt_123',
+      fetchImpl: fetchMock as unknown as typeof fetch,
+    });
+
+    const sync = await client.createTelegramSyncCode();
+    expect(sync.deepLink).toBe('https://t.me/StellarAlertsBot?start=ABC123');
+  });
+});
