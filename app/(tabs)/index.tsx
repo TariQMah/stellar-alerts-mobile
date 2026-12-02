@@ -1,18 +1,26 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList,
   Pressable,
   RefreshControl,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAuth } from '@/context/AuthContext';
 import { formatAssetAmount, formatRelativeTime } from '@/lib/format';
+import {
+  countPaymentsByAsset,
+  filterPayments,
+  type AssetFilter,
+} from '@/lib/paymentFilter';
 import { truncateAddress } from '@/lib/strkey';
 import { colors, radii } from '@/lib/theme';
 import type { Payment, PaymentSummary, Wallet } from '@/types/api';
+
+const ASSET_FILTERS: AssetFilter[] = ['ALL', 'XLM', 'USDC', 'OTHER'];
 
 export default function PaymentsTabScreen() {
   const { api } = useAuth();
@@ -22,6 +30,15 @@ export default function PaymentsTabScreen() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [summary, setSummary] = useState<PaymentSummary>({ totalPayments: 0, totalVolumeXLM: 0 });
   const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [assetFilter, setAssetFilter] = useState<AssetFilter>('ALL');
+
+  const assetCounts = useMemo(() => countPaymentsByAsset(payments), [payments]);
+  const filteredPayments = useMemo(
+    () => filterPayments(payments, { query: searchQuery, asset: assetFilter }),
+    [payments, searchQuery, assetFilter],
+  );
+  const hasActiveFilters = searchQuery.trim().length > 0 || assetFilter !== 'ALL';
 
   const loadData = useCallback(async () => {
     setRefreshing(true);
@@ -49,7 +66,7 @@ export default function PaymentsTabScreen() {
     <FlatList
       style={styles.screen}
       contentContainerStyle={styles.content}
-      data={payments}
+      data={filteredPayments}
       keyExtractor={(item) => item.id}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={loadData} tintColor={colors.cyan} />
@@ -83,7 +100,34 @@ export default function PaymentsTabScreen() {
               </Pressable>
             </View>
           ) : (
-            <Text style={styles.sectionTitle}>Recent Payments</Text>
+            <View style={styles.filterSection}>
+              <Text style={styles.sectionTitle}>Recent Payments</Text>
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search memo, sender, or tx hash…"
+                placeholderTextColor={colors.textMuted}
+                autoCapitalize="none"
+                autoCorrect={false}
+                style={styles.searchInput}
+              />
+              <View style={styles.chipRow}>
+                {ASSET_FILTERS.map((chip) => {
+                  const active = assetFilter === chip;
+                  return (
+                    <Pressable
+                      key={chip}
+                      onPress={() => setAssetFilter(chip)}
+                      style={[styles.chip, active && styles.chipActive]}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                        {chip} ({assetCounts[chip]})
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
           )}
         </View>
       }
@@ -91,8 +135,21 @@ export default function PaymentsTabScreen() {
         wallets.length > 0 ? (
           <View style={styles.emptyList}>
             <Text style={styles.emptyBody}>
-              No incoming payments recorded yet. Pull down to refresh.
+              {hasActiveFilters
+                ? 'No payments match your current search or asset filter.'
+                : 'No incoming payments recorded yet. Pull down to refresh.'}
             </Text>
+            {hasActiveFilters ? (
+              <Pressable
+                onPress={() => {
+                  setSearchQuery('');
+                  setAssetFilter('ALL');
+                }}
+                style={styles.clearBtn}
+              >
+                <Text style={styles.clearBtnText}>Clear Filters</Text>
+              </Pressable>
+            ) : null}
           </View>
         ) : null
       }
@@ -149,7 +206,41 @@ const styles = StyleSheet.create({
   },
   ctaBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   sectionTitle: { color: colors.textSecondary, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  emptyList: { paddingVertical: 24, alignItems: 'center' },
+  filterSection: { gap: 10 },
+  searchInput: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    color: colors.textPrimary,
+    fontSize: 14,
+  },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  chipActive: {
+    backgroundColor: 'rgba(6,182,212,0.16)',
+    borderColor: colors.borderActive,
+  },
+  chipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipTextActive: { color: colors.cyan },
+  emptyList: { paddingVertical: 24, alignItems: 'center', gap: 10 },
+  clearBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.borderActive,
+  },
+  clearBtnText: { color: colors.cyan, fontSize: 12, fontWeight: '700' },
   paymentRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
