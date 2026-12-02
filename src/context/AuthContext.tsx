@@ -1,18 +1,21 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { StellarAlertsApiClient } from '@/lib/api';
+import { MockStellarAlertsApiClient, type ApiClientLike } from '@/lib/mockApi';
 import type { UserProfile, WorkspaceSummary } from '@/types/api';
 
 const SESSION_TOKEN_KEY = 'stellar_alerts_session_token';
 const DEFAULT_API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:3001';
+const IS_DEMO_MODE = process.env.EXPO_PUBLIC_DEMO_MODE !== 'false';
 
 export interface AuthContextValue {
   token: string | null;
   user: UserProfile | null;
   personalWorkspace: WorkspaceSummary | null;
   isRestoring: boolean;
-  api: StellarAlertsApiClient;
+  isDemoMode: boolean;
+  api: ApiClientLike;
   signInWithToken: (sessionToken: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -41,15 +44,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     workspaceIdRef.current = personalWorkspace?.id ?? null;
   }, [personalWorkspace?.id]);
 
-  const api = useMemo(
-    () =>
-      new StellarAlertsApiClient({
-        baseUrl: DEFAULT_API_BASE_URL,
-        getToken: () => tokenRef.current,
-        getWorkspaceId: () => workspaceIdRef.current,
-      }),
-    [],
-  );
+  const api = useMemo<ApiClientLike>(() => {
+    if (IS_DEMO_MODE) {
+      return new MockStellarAlertsApiClient();
+    }
+    return new StellarAlertsApiClient({
+      baseUrl: DEFAULT_API_BASE_URL,
+      getToken: () => tokenRef.current,
+      getWorkspaceId: () => workspaceIdRef.current,
+    });
+  }, []);
 
   const refreshProfile = useCallback(async () => {
     if (!tokenRef.current) return;
@@ -108,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       personalWorkspace,
       isRestoring,
+      isDemoMode: IS_DEMO_MODE,
       api,
       signInWithToken,
       signOut,

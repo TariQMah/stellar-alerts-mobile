@@ -18,7 +18,7 @@ import { colors, radii } from '@/lib/theme';
 const RESEND_COOLDOWN_SECONDS = 30;
 
 export default function SignInScreen() {
-  const { api, signInWithToken } = useAuth();
+  const { api, isDemoMode, signInWithToken } = useAuth();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -129,6 +129,18 @@ export default function SignInScreen() {
                   <Text style={styles.primaryBtnText}>Send Magic Link</Text>
                 )}
               </Pressable>
+
+              {isDemoMode ? (
+                <Pressable
+                  onPress={() => handleVerifyToken('demo_magic_token')}
+                  disabled={loading}
+                  style={styles.devBtn}
+                >
+                  <Text style={styles.devBtnText}>
+                    {loading ? 'Entering Demo…' : 'Preview with Demo Data'}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : (
             <View style={styles.form}>
