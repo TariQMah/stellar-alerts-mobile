@@ -2,20 +2,25 @@
 
 ## Milestone 1 — Foundation & Core Personal Flow (Completed)
 - [x] Expo Router + TypeScript strict scaffold with CI (`typecheck` + `vitest`)
-- [x] Passwordless Magic Link sign-in & deep-link verify (`stellaralerts://verify`)
+- [x] Passwordless Magic Link sign-in, 30s resend cooldown, manual token fallback & deep-link verify (`stellaralerts://verify`)
 - [x] `expo-secure-store` session persistence & Personal workspace hydration
+- [x] Guided 2-step Freelancer onboarding flow (`/onboarding`)
 - [x] Pure TypeScript StrKey CRC16-XMODEM `G...` public key validator
 - [x] 3-tab Personal UX (`Payments`, `Wallets`, `Settings`) + 1-click Telegram connect
 
-## Milestone 2 — Native Alerts & Real-Time Polish (Drips Wave)
+## Milestone 2 — Freelancer Payments & Wallet UX (In Progress)
+- [x] Search & asset filter chips (`ALL`, `XLM`, `USDC`, `OTHER`) on Payments tab
+- [x] Payment detail screen (`/payment/[id]`) with Stellar Expert link & Share Receipt
+- [x] RFC 4180 CSV payment export with spreadsheet formula-injection protection
+- [x] Wallets pull-to-refresh, skeleton loading, inline rename, share key, and live Synced/Syncing ingestion badge
+- [x] Persisted Display Currency selector (`XLM`, `USD`, `EUR`, `GBP`, `NGN`) & platform-guarded haptics helper
 - [ ] Expo Push Notifications registration & foreground/background notification handling
-- [ ] Real-time WebSocket (`/ws`) live payment banner & haptic feedback
-- [ ] QR code scanner for adding watch-only `G...` wallets
-- [ ] Payment detail modal with Stellar Expert link, copy tx hash & memo details
+- [ ] Real-time WebSocket (`/ws`) live payment feed & toast banner
+- [ ] QR code scanner (`expo-camera`) for adding watch-only `G...` wallets & SEP-0007 URIs
+- [ ] Tab bar vector icons (`@expo/vector-icons`) & active indicator polish
 
-## Milestone 3 — Freelancer Receipts, Exports & Security (Drips Wave)
-- [ ] Shareable client payment receipt card (image / PDF share sheet)
-- [ ] Fiat currency display selector (USD, EUR, GBP, NGN, XLM)
-- [ ] CSV payment history export via native share sheet
+## Milestone 3 — Offline, Live Fiat Rates & Biometric Security (Drips Wave)
+- [ ] Live XLM/fiat exchange rate feed wired to Payments Overview summary card
 - [ ] Biometric app lock (FaceID / TouchID via `expo-local-authentication`)
-- [ ] Offline read cache for recent payments & wallets
+- [ ] Offline read cache (`stale-while-revalidate`) for recent payments & wallets
+- [ ] Visual image/PDF shareable client receipt card (`react-native-view-shot`)
